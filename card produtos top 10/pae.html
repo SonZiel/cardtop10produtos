@@ -1,0 +1,127 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" isELIgnored="false"%>
+<!DOCTYPE html>
+<%@ page import="java.util.*" %>
+<%@ taglib uri="http://java.sun.com/jstl/core_rt" prefix="c" %>
+<%@ taglib prefix="snk" uri="/WEB-INF/tld/sankhyaUtil.tld" %>
+<%@ taglib uri="http://java.sun.com/jsp/jstl/fmt" prefix="fmt" %>
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Top 10 Produtos</title>
+<style>
+
+body{
+    font-family: Arial;
+    background:#f5f6fa;
+}
+
+h2{
+    text-align:center;
+    margin-top:30px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+    gap:20px;
+    padding:30px;
+}
+
+.card{
+    background:#ffffff;
+    border-radius:12px;
+    padding:25px;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    text-align:center;
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+}
+
+.codigo{
+    color:#7f8c8d;
+    font-size:14px;
+}
+
+.cliente{
+    font-size:18px;
+    font-weight:bold;
+    margin:10px 0;
+}
+
+.qtd{
+    color:#555;
+    margin-top:10px;
+}
+
+.valor{
+    color:#00a859;
+    font-size:20px;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+</style>
+<snk:load/>
+</head>
+
+<body>
+
+<h2>🏆 Top 10 Produtos do Mês</h2>
+<snk:query var="produtos">
+    SELECT *
+FROM (
+    SELECT 
+        ITE.CODPROD,
+        PRO.DESCRPROD,
+        SUM(ITE.VLRTOT) AS VALOR_TOTAL,
+        SUM(ITE.QTDNEG) AS QTD_VENDIDA
+    FROM TGFCAB CAB
+
+    INNER JOIN TGFITE ITE
+        ON CAB.NUNOTA = ITE.NUNOTA
+
+    INNER JOIN TGFPRO PRO
+        ON ITE.CODPROD = PRO.CODPROD
+
+    INNER JOIN TGFTOP T
+        ON T.CODTIPOPER = CAB.CODTIPOPER
+       AND T.DHALTER = (
+            SELECT MAX(TOP2.DHALTER)
+            FROM TGFTOP TOP2
+            WHERE TOP2.CODTIPOPER = CAB.CODTIPOPER
+       )
+
+    WHERE CAB.STATUSNOTA = 'L'
+      AND T.ATUALCOM = 'C'
+      AND T.TIPMOV IN ('V','D')
+      AND TRUNC(CAB.DTNEG,'MM') = TRUNC(SYSDATE,'MM')
+
+    GROUP BY
+        ITE.CODPROD,
+        PRO.DESCRPROD
+
+    ORDER BY
+        SUM(ITE.VLRTOT) DESC
+)
+WHERE ROWNUM <= 10
+
+</snk:query>
+    <c:forEach var="row" items="${produtos.rows}" varStatus="status">
+    <div class="container">
+
+    <div class="card">
+        <div class="codigo"><c:out value="${row.CODPROD}"/></div>
+        <div class="Produto"><c:out value="${row.DESCRPROD}"/></div>
+        <div class="qtd"><c:out value="${row.QTD_VENDIDA}"/></div>
+        <div class="valor">R$ <c:out value="${row.VALOR_TOTAL}"/></div>
+    </div>
+
+    </div>
+    </c:forEach>
+
+</body>
+</html>
